@@ -5,13 +5,16 @@
 #include <time.h>
 
 #define STACK_THRESHOLD 1000
+#define DEFAULT_W 10
+#define DEFAULT_H 10
+
 
 // labyrinthe : tableau de cellules 
 enum {N=0, E, S, O}; 
 
 #define EXIST(w,h,l,c) (((l<0) || (l>(h-1)) || (c<0) || (c>w-1)) ? 0 : 1)
 #define VOISIN(w,l,c,dir) ((dir == N) ? (l-1)*w+c : ((dir == S) ? (l+1)*w+c : ((dir == E) ? l*w+c+1 : l*w+c-1))) 
-
+#define MAX(a,b) ((a>=b) ? a : b)
 #define OUVERT 1
 #define FERME 0
 
@@ -52,6 +55,7 @@ typedef struct {
     unsigned char s; 
     unsigned char o; 
     unsigned char visitee; 
+    unsigned char pred; 
 } T_cellule; 
 
 typedef struct {
@@ -65,6 +69,57 @@ typedef struct {
     unsigned int size; 
     unsigned int sp; 
 } T_pile; 
+
+
+typedef struct {
+    unsigned int * data; 
+    unsigned int size; 
+    unsigned int debut; 
+    unsigned int fin; 
+} T_file; 
+
+void enfiler(T_file * p, unsigned int v) {
+
+    // printf("on enpile %d\n",v);
+    if (p->fin == p->size) {
+        p->data = realloc(p->data, (p->size + STACK_THRESHOLD) * sizeof(unsigned int)); 
+        p->size = p->size + STACK_THRESHOLD; 
+        if (p->data == NULL) {
+            perror("Echec reallocation pile.data\n"); 
+            exit(1);
+        }
+    }
+
+    // on enfile en queue : ça ne déplace que la fin 
+    p->data[p->fin++] = v; 
+}
+
+unsigned int defiler(T_file * p) {
+    assert(p->debut != p->fin); 
+    // on defile en tete
+    p->debut++; 
+    // il faudrait tout décaler mais c'est coûteux... 
+    return p->data[p->debut-1]; 
+}
+
+T_file * creer_file(unsigned int s) {
+    T_file * pAux;
+    pAux = malloc(sizeof(T_file)); 
+    if (pAux == NULL) {
+        perror("Echec allocation file\n"); 
+        exit(1);
+    }
+    pAux->size = s; 
+    pAux->debut = 0; 
+    pAux->fin = 0; 
+    pAux->data = malloc(s * sizeof(unsigned int)); 
+    if (pAux->data == NULL) {
+        perror("Echec allocation file.data\n"); 
+        exit(1);
+    }
+
+    return pAux; 
+}
 
 T_pile * creer_pile(unsigned int s) {
     T_pile * pAux;
@@ -89,6 +144,7 @@ void empiler(T_pile * p, unsigned int v) {
     // printf("on empile %d\n",v);
     if (p->size == p->sp) {
         p->data = realloc(p->data, (p->size + STACK_THRESHOLD) * sizeof(unsigned int)); 
+        p->size = p->size + STACK_THRESHOLD; 
         if (p->data == NULL) {
             perror("Echec reallocation pile.data\n"); 
             exit(1);
@@ -152,24 +208,27 @@ void afficher_lab(T_lab lab) {
 
 void casser_mur(T_lab * lab, unsigned int l, unsigned int c, unsigned char direction) {
     // penser à casser deux murs ! 
+    printf("On casse %d,%d ", l, c);
     switch(direction) {
         case N : 
             lab->cellules[l*lab->w+c].n = OUVERT;
             lab->cellules[(l-1)*lab->w+c].s = OUVERT;
-            
+            printf("mur N\n");
         break;
         case E : 
             lab->cellules[l*lab->w+c].e = OUVERT;
             lab->cellules[l*lab->w+c+1].o = OUVERT;
-            
+            printf("mur E\n");
         break;
         case S : 
             lab->cellules[l*lab->w+c].s = OUVERT;
             lab->cellules[(l+1)*lab->w+c].n = OUVERT;
+            printf("mur S\n");
         break;
         case O : 
             lab->cellules[l*lab->w+c].o = OUVERT;
             lab->cellules[l*lab->w+c-1].e = OUVERT;
+            printf("mur O\n");
         break;
     }
 }
@@ -288,11 +347,13 @@ void recursive_backtracking (T_lab * lab, unsigned int depart) {
 }
 
 void braided_maze(T_lab * lab, unsigned char taux) {
-    unsigned int i, l, c, w, h;
+    unsigned int i,j, l, c, w, h;
     unsigned int nb_passages ;
     T_cellule cellule; 
     unsigned int i_cellule;
     unsigned char flag_mur_ouvert, dir; 
+    unsigned int nb_a_casser; 
+    unsigned int nb_impasses; 
     T_pile * pile_impasses = creer_pile(STACK_THRESHOLD); 
 
     /*
@@ -353,69 +414,255 @@ void braided_maze(T_lab * lab, unsigned char taux) {
         }
     }
 
-    printf("%d impasses\n", pile_impasses->sp);
-    while(pile_impasses->sp > 0) {
-        i_cellule = depiler(pile_impasses);
-        if (rand()%100 < taux) {
-            // on ouvre l'un des murs au hasard vers un voisin qui existe 
-            
-            dir = rand()%24; 
-            flag_mur_ouvert = 0; 
-            i=0; 
-            while ((i<4) && (!flag_mur_ouvert))
-            {
-                l = i_cellule / lab->w; 
-                c = i_cellule % lab->w ; 
-                // printf("Cellule %d,%d : direction %d\n", l,c,tab_directions[dir][i]);
-                // On teste la direction voisins[i] (N,E,S,O)
+    afficher_lab(*lab);
 
-                switch(tab_directions[dir][i]) {
-                    case N : 
-                        
-                        if ( EXIST(lab->w,lab->h,l-1,c) && (lab->cellules[i_cellule].n == FERME) ) {
-                            flag_mur_ouvert = 1; 
-                            casser_mur(lab, i_cellule / lab->w, i_cellule % lab->w, N); 
-                        }
-                        
-                    break;
-                    case E : 
-                        if (EXIST(lab->w,lab->h,l,c+1) && (lab->cellules[i_cellule].e == FERME)) {
-                            flag_mur_ouvert = 1; 
-                            casser_mur(lab, i_cellule / lab->w, i_cellule % lab->w, E); 
-                        }
-                        
-                    break;
-                    case S : 
-                        if (EXIST(lab->w,lab->h,l+1,c) && (lab->cellules[i_cellule].s == FERME)) {
-                            flag_mur_ouvert = 1; 
-                            casser_mur(lab, i_cellule / lab->w, i_cellule % lab->w, S); 
-                        }
-                        
-                    break;
-                    case O : 
-                        if (EXIST(lab->w,lab->h,l,c-1) && (lab->cellules[i_cellule].o == FERME)) {
-                            flag_mur_ouvert = 1; 
-                            casser_mur(lab, i_cellule / lab->w, i_cellule % lab->w, O); 
-                        }
-                        
-                    break;
-                } // fin switch 
+    nb_impasses = pile_impasses->sp; 
+    printf("%d impasses\n", nb_impasses);
 
-                i++;
+    nb_a_casser = MAX(1,(nb_impasses * taux) /100); 
+    printf("objectif : casser %lf murs, ici %d\n", (float) (nb_impasses * taux) /100, nb_a_casser);
+
+    // nb : on laisse les murs dans la pile
+    // pour éviter de les faire sortir en réorganisant ? 
+    // on échange entre l'impasse choisie et le dernier, puis on depile
+    
+    while(nb_a_casser >0) {
+        for(j=0;j<pile_impasses->sp && (nb_a_casser >0);j++) {
+            i_cellule = pile_impasses->data[j];
+            if (rand()%2) {
+                // on ouvre l'un des murs au hasard vers un voisin qui existe 
+                printf("On cherche à ouvrir\n"); 
+
+                dir = rand()%24; 
+                flag_mur_ouvert = 0; 
+                i=0; 
+                while ((i<4) && (!flag_mur_ouvert))
+                {
+                    l = i_cellule / lab->w; 
+                    c = i_cellule % lab->w ; 
+                    // printf("Cellule %d,%d : direction %d\n", l,c,tab_directions[dir][i]);
+                    // On teste la direction voisins[i] (N,E,S,O)
+
+                    switch(tab_directions[dir][i]) {
+                        case N : 
+                            
+                            if ( EXIST(lab->w,lab->h,l-1,c) && (lab->cellules[i_cellule].n == FERME) ) {
+                                flag_mur_ouvert = 1; 
+                                casser_mur(lab, i_cellule / lab->w, i_cellule % lab->w, N);
+                                pile_impasses->data[j] = pile_impasses->data[pile_impasses->sp-1]; 
+                                pile_impasses->data[pile_impasses->sp-1] = i_cellule; 
+                                depiler(pile_impasses);
+                                nb_a_casser--;  
+                            }
+                            
+                        break;
+                        case E : 
+                            if (EXIST(lab->w,lab->h,l,c+1) && (lab->cellules[i_cellule].e == FERME)) {
+                                flag_mur_ouvert = 1; 
+                                casser_mur(lab, i_cellule / lab->w, i_cellule % lab->w, E);
+                                pile_impasses->data[j] = pile_impasses->data[pile_impasses->sp-1]; 
+                                pile_impasses->data[pile_impasses->sp-1] = i_cellule; 
+                                depiler(pile_impasses); 
+                                nb_a_casser--; 
+                            }
+                            
+                        break;
+                        case S : 
+                            if (EXIST(lab->w,lab->h,l+1,c) && (lab->cellules[i_cellule].s == FERME)) {
+                                flag_mur_ouvert = 1; 
+                                casser_mur(lab, i_cellule / lab->w, i_cellule % lab->w, S); 
+                                pile_impasses->data[j] = pile_impasses->data[pile_impasses->sp-1]; 
+                                pile_impasses->data[pile_impasses->sp-1] = i_cellule; 
+                                depiler(pile_impasses);
+                                nb_a_casser--;
+                            }
+                            
+                        break;
+                        case O : 
+                            if (EXIST(lab->w,lab->h,l,c-1) && (lab->cellules[i_cellule].o == FERME)) {
+                                flag_mur_ouvert = 1; 
+                                casser_mur(lab, i_cellule / lab->w, i_cellule % lab->w, O); 
+                                pile_impasses->data[j] = pile_impasses->data[pile_impasses->sp-1]; 
+                                pile_impasses->data[pile_impasses->sp-1] = i_cellule; 
+                                depiler(pile_impasses);
+                                nb_a_casser--; 
+                            }
+                            
+                        break;
+                    } // fin switch 
+
+                    i++;
+                }
+
             }
-
         }
     }
 
 }
 
+void bfs(T_lab * lab, unsigned int depart, unsigned int arrivee) {
+    unsigned int w,h,l,c;
+    unsigned char i;  
+    unsigned int i_cellule, i_voisin, longueur_plus_court_chemin;
+    T_cellule cellule; 
+    T_file * f = creer_file(STACK_THRESHOLD);
 
+    w = lab->w; 
+    h = lab->h; 
 
+    for(i=0;i<lab->w * lab->h;i++) {
+        lab->cellules[i].visitee = 0;         
+    }
+
+    lab->cellules[depart].visitee = 0;  
+    enfiler(f,depart);
+
+    while(f->debut != f->fin) {
+        i_cellule = defiler(f);
+        cellule = lab->cellules[i_cellule];
+
+        l = i_cellule / lab->w; 
+        c = i_cellule % lab->w ; 
+
+        if(i_cellule == arrivee) {
+            // TODO 
+            break;
+        }
+
+        for(i=0;i<4;i++) {            
+            switch(i) {
+                case N : 
+                    if(cellule.n == OUVERT) {
+                        i_voisin = VOISIN(w,l,c,N);
+                        if(! lab->cellules[i_voisin].visitee) {
+                            lab->cellules[i_voisin].visitee = 1; 
+                            lab->cellules[i_voisin].pred = i_cellule; 
+                            enfiler(f,i_voisin);
+                        }
+                    }
+                break;
+                case E : 
+                    if(cellule.e == OUVERT) {
+                        i_voisin = VOISIN(w,l,c,E);
+                        if(! lab->cellules[i_voisin].visitee) {
+                            lab->cellules[i_voisin].visitee = 1; 
+                            lab->cellules[i_voisin].pred = i_cellule; 
+                            enfiler(f,i_voisin);
+                        }
+                    }
+
+                break;
+                case S : 
+                    if(cellule.s == OUVERT) {
+                        i_voisin = VOISIN(w,l,c,S);
+                        if(! lab->cellules[i_voisin].visitee) {
+                            lab->cellules[i_voisin].visitee = 1; 
+                            lab->cellules[i_voisin].pred = i_cellule; 
+                            enfiler(f,i_voisin);
+                        }
+                    }
+                break;
+                case O : 
+                    if(cellule.o == OUVERT) {
+                        i_voisin = VOISIN(w,l,c,O);
+                        if(! lab->cellules[i_voisin].visitee) {
+                            lab->cellules[i_voisin].visitee = 1; 
+                            lab->cellules[i_voisin].pred = i_cellule; 
+                            enfiler(f,i_voisin);
+                        }
+                    }
+                break;
+            } // fin switch 
+        }
+
+    }
+
+    if (lab->cellules[arrivee].visitee ==0) {
+        printf("pas de chemin vers l'arrivee\n");
+    } else {
+        for(i=0;i<lab->w * lab->h;i++) {
+            lab->cellules[i].visitee = 0;         
+        }
+        i_cellule = arrivee;
+        longueur_plus_court_chemin = 0; 
+        while(i_cellule != depart) {
+            lab->cellules[i_cellule].visitee = 1; 
+            i_cellule = lab->cellules[i_cellule].pred;
+            longueur_plus_court_chemin++;
+        }
+        lab->cellules[i_cellule].visitee = 1;
+        longueur_plus_court_chemin++;
+        printf("longueur_plus_court_chemin : %d\n", longueur_plus_court_chemin);
+    }
+}
+
+/*
+BFS(labyrinthe, depart, arrivee)
+
+    Initialiser toutes les cellules comme non visitées
+    Créer une file vide
+    Créer un tableau parent
+
+    Marquer depart comme visitée
+    Enfiler depart
+
+    TANT QUE la file n'est pas vide :
+
+        cellule = défiler
+
+        SI cellule = arrivee :
+            ARRÊTER
+
+        POUR chaque direction (N, E, S, O) :
+
+            SI le passage dans cette direction est ouvert :
+
+                voisin = cellule voisine
+
+                SI voisin n'est pas visité :
+
+                    Marquer voisin comme visité
+                    parent[voisin] = cellule
+                    Enfiler voisin
+
+                FIN SI
+
+            FIN SI
+
+        FIN POUR
+
+    FIN TANT QUE
+
+    SI arrivee n'est pas visitée :
+        RETOURNER "Aucun chemin"
+
+    SINON :
+        chemin = liste vide
+        cellule = arrivee
+
+        TANT QUE cellule != depart :
+            Ajouter cellule au chemin
+            cellule = parent[cellule]
+
+        Ajouter depart au chemin
+        Inverser le chemin
+
+        RETOURNER chemin
+
+FIN
+*/
+     
 
 int main(char argc, char * argv[]) {
+    unsigned int w=DEFAULT_W,h=DEFAULT_H; 
+
+    if (argc>2) {
+        w = atoi(argv[1]); 
+        h = atoi(argv[2]); 
+    }
 
     srand((unsigned int)time(NULL));
-    T_lab lab = create_lab_vide(5,5);
+    T_lab lab = create_lab_vide(w,h);
     //casser_mur(&l,1,2,S);
     //casser_mur(&l,0,1,E);
 
@@ -425,7 +672,7 @@ int main(char argc, char * argv[]) {
     braided_maze(&lab,0); 
     afficher_lab(lab);
 
-    braided_maze(&lab,100); 
+    bfs(&lab, 0, w*h-1);
     afficher_lab(lab);
 
 }
