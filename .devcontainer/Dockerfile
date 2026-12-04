@@ -14,6 +14,9 @@ RUN apt-get update && \
         lowdown \
         locales \
         gnuplot \
+        build-essential \
+        gcc \
+        make \
     && rm -rf /var/lib/apt/lists/*
 
 RUN sed -i '/fr_FR.UTF-8/s/^# //g' /etc/locale.gen \
