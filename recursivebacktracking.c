@@ -811,9 +811,9 @@ void deconnexifier(T_lab * lab, unsigned char taux) {
 long composantes(T_lab * lab) {
     long i,w, i_cellule,i_voisin, l,c;
     long nb_composantes=0; 
-    w = lab->w; 
-    T_pile * p;  
-    
+    T_pile * p  = creer_pile(STACK_THRESHOLD);
+    w = lab->w;
+
     /*
     DFS_Composantes(labyrinthe):
 
@@ -847,15 +847,15 @@ long composantes(T_lab * lab) {
     */ 
 
     for(i=0;i<lab->w * lab->h;i++) {
-        lab->cellules[i].visitee = 0;  
+        lab->cellules[i].visitee = 0;
+        lab->cellules[i].pred = 0;  
         // visitee permet de connaitre la composante,  
         // pred de connaitre les cellules visitees
     }
 
     for(i=0;i<lab->w * lab->h;i++) {
-        if(lab->cellules[i].visitee == 0) {
-            nb_composantes++; 
-            p  = creer_pile(STACK_THRESHOLD);
+        if(lab->cellules[i].pred == 0) {
+            nb_composantes++;             
             lab->cellules[i].pred = nb_composantes; 
             empiler(p,i); 
             while(p->sp >0) {
@@ -898,7 +898,7 @@ long composantes(T_lab * lab) {
 void compter_cycles(T_lab * lab) {
     // On veut vérifier s'il y a bien des cycles et des composantes connexes distinctes
     // On a la relation nb cycles = ouverts - nb cellules + composantes
-    long murs_ouverts =0, murs_fermes=0 ; 
+    long murs_ouverts =0, murs_fermes=0, nb_composantes ; 
     T_cellule cellule; 
     long i; 
 
@@ -908,12 +908,13 @@ void compter_cycles(T_lab * lab) {
         murs_fermes +=  4 -  (cellule.n + cellule.e + cellule.s + cellule.o);
     }
     
+    nb_composantes = composantes(lab); 
+
     murs_ouverts /=2; 
-
     printf("murs ouverts : %ld\n", murs_ouverts); 
-    printf("murs fermes : %ld\n", murs_fermes); // TODO : mauvais calcul 
-    printf("nb composantes : %ld\n", composantes(lab));
-
+    printf("murs fermes : %ld\n", murs_fermes-2*(lab->w + lab->h)); // TODO : mauvais calcul 
+    printf("nb composantes : %ld\n",nb_composantes );
+    printf("nb cycles : %ld\n",murs_ouverts-lab->w * lab->h+nb_composantes);
 }
 
 
@@ -947,18 +948,22 @@ int main(int argc, char * argv[]) {
     recursive_backtracking (lab, 0);
     printf("lab parfait\n");
     afficher_lab(lab, FALSE);
+    compter_cycles(lab);
+    afficher_lab(lab, TRUE);
 
     compter_cycles(lab);
 
-    braided_maze(lab,30, TRUE); 
+    braided_maze(lab,50, TRUE); 
     printf("lab imparfait\n");
     afficher_lab(lab, FALSE);
+    compter_cycles(lab);
+    afficher_lab(lab, TRUE);
 
     bfs(lab, depart, arrivee);
     printf("chemin %d -> %d\n", depart, arrivee);
     afficher_lab(lab, FALSE);
-
-    deconnexifier(lab, 3);
+    
+    deconnexifier(lab, 15);
     printf("lab imparfait\n");
     afficher_lab(lab, FALSE);
 
@@ -966,3 +971,6 @@ int main(int argc, char * argv[]) {
     afficher_lab(lab, TRUE);
 
 }
+
+// TODO : produire README avec questions portant sur les fixtures
+// TODO : libérer la mémoire des éléments alloués 
