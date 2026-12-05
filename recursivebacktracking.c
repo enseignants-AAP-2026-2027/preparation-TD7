@@ -26,7 +26,14 @@
 // labyrinthe : tableau de cellules 
 enum {N=0, E, S, O}; 
 
-#define EXIST(w,h,l,c) (((l<0) || (l>(h-1)) || (c<0) || (c>w-1)) ? 0 : 1)
+// #define EXIST(w,h,l,c) ( \
+//     ( ( (l<0) && (printf("l inferieur 0\n")) ) \
+//     || ( (l>(h-1)) && (printf("l superieur h-1\n")) ) \
+//     || ( (c<0) && (printf("c inferieur 0\n")) ) \
+//     || ( (c>w-1) && (printf("c superieur w-1\n")) ) \
+//     ) ? 0 : 1)
+
+#define EXIST(w,h,l,c) ( ( (l<0)  || (l>(h-1)) || (c<0) || (c>w-1) ) ? 0 : 1)
 #define VOISIN(w,l,c,dir) ((dir == N) ? (l-1)*w+c : ((dir == S) ? (l+1)*w+c : ((dir == E) ? l*w+c+1 : l*w+c-1))) 
 #define MAX(a,b) ((a>=b) ? a : b)
 #define OUVERT 1
@@ -69,34 +76,34 @@ typedef struct {
     unsigned char s; 
     unsigned char o; 
     unsigned char visitee; 
-    unsigned char pred; 
+    long pred; 
 } T_cellule; 
 
 typedef struct {
-    unsigned int w; 
-    unsigned int h; 
+    long w; 
+    long h; 
     T_cellule * cellules; 
 } T_lab; 
 
 typedef struct {
-    unsigned int * data; 
-    unsigned int size; 
-    unsigned int sp; 
+    long * data; 
+    long size; 
+    long sp; 
 } T_pile; 
 
 
 typedef struct {
-    unsigned int * data; 
-    unsigned int size; 
-    unsigned int debut; 
-    unsigned int fin; 
+    long * data; 
+    long size; 
+    long debut; 
+    long fin; 
 } T_file; 
 
-void enfiler(T_file * p, unsigned int v) {
+void enfiler(T_file * p, long v) {
 
     printf1("on enfile %d\n",v);
     if (p->fin == p->size) {
-        p->data = realloc(p->data, (p->size + STACK_THRESHOLD) * sizeof(unsigned int)); 
+        p->data = realloc(p->data, (p->size + STACK_THRESHOLD) * sizeof(long)); 
         p->size = p->size + STACK_THRESHOLD; 
         if (p->data == NULL) {
             perror("Echec reallocation pile.data\n"); 
@@ -108,7 +115,7 @@ void enfiler(T_file * p, unsigned int v) {
     p->data[p->fin++] = v; 
 }
 
-unsigned int defiler(T_file * p) {
+long defiler(T_file * p) {
     assert(p->debut != p->fin); 
     // on defile en tete
     p->debut++; 
@@ -116,7 +123,7 @@ unsigned int defiler(T_file * p) {
     return p->data[p->debut-1]; 
 }
 
-T_file * creer_file(unsigned int s) {
+T_file * creer_file(long s) {
     T_file * pAux;
     pAux = malloc(sizeof(T_file)); 
     if (pAux == NULL) {
@@ -126,7 +133,7 @@ T_file * creer_file(unsigned int s) {
     pAux->size = s; 
     pAux->debut = 0; 
     pAux->fin = 0; 
-    pAux->data = malloc(s * sizeof(unsigned int)); 
+    pAux->data = malloc(s * sizeof(long)); 
     if (pAux->data == NULL) {
         perror("Echec allocation file.data\n"); 
         exit(1);
@@ -135,7 +142,7 @@ T_file * creer_file(unsigned int s) {
     return pAux; 
 }
 
-T_pile * creer_pile(unsigned int s) {
+T_pile * creer_pile(long s) {
     T_pile * pAux;
     pAux = malloc(sizeof(T_pile)); 
     if (pAux == NULL) {
@@ -144,7 +151,7 @@ T_pile * creer_pile(unsigned int s) {
     }
     pAux->size = s; 
     pAux->sp = 0; 
-    pAux->data = malloc(s * sizeof(unsigned int)); 
+    pAux->data = malloc(s * sizeof(long)); 
     if (pAux->data == NULL) {
         perror("Echec allocation pile.data\n"); 
         exit(1);
@@ -153,11 +160,11 @@ T_pile * creer_pile(unsigned int s) {
     return pAux; 
 }
 
-void empiler(T_pile * p, unsigned int v) {
+void empiler(T_pile * p, long v) {
 
     printf1("on empile %d\n",v);
     if (p->size == p->sp) {
-        p->data = realloc(p->data, (p->size + STACK_THRESHOLD) * sizeof(unsigned int)); 
+        p->data = realloc(p->data, (p->size + STACK_THRESHOLD) * sizeof(long)); 
         p->size = p->size + STACK_THRESHOLD; 
         if (p->data == NULL) {
             perror("Echec reallocation pile.data\n"); 
@@ -168,62 +175,75 @@ void empiler(T_pile * p, unsigned int v) {
     p->data[p->sp++] = v; 
 }
 
-unsigned int depiler(T_pile * p) {
+long depiler(T_pile * p) {
     assert(p->sp >0); 
     p->sp--; 
     return p->data[p->sp]; 
 }
 
-T_lab create_lab_vide(unsigned int w, unsigned int h) {
-    T_lab aux = {0}; 
-    aux.w = w; 
-    aux.h = h; 
-    aux.cellules = (T_cellule *) calloc(w * h, sizeof(T_cellule)); 
-    if (aux.cellules == NULL) {
+T_lab * creer_lab_vide(long w, long h) {
+    T_lab * pAux; 
+
+    pAux = malloc(sizeof(T_lab));
+    if (pAux == NULL) {
+        perror("Echec allocation lab\n"); 
+        exit(1);
+    } 
+
+    pAux->w = w; 
+    pAux->h = h; 
+
+    pAux->cellules = (T_cellule *) calloc(w * h, sizeof(T_cellule)); 
+    if (pAux->cellules == NULL) {
         perror("Echec allocation des cellules\n"); 
         exit(1);
     }
     // memset(aux.cellules,1,w*h*5); 
     // // inutile : on considère que 0 c'est non visité / non ouvert 
-    return aux; 
+    return pAux; 
 }
 
 
-void afficher_lab(T_lab lab) {
+void afficher_lab(T_lab * lab, char show_pred) {
     int l,c; 
 
     #ifdef DEBUG
-    for(l=0;l<lab.h; l++) for(c=0;c<lab.w;c++) {
-        printf("%d",lab.cellules[l*lab.w+c].n);
-        printf("%d",lab.cellules[l*lab.w+c].e);
-        printf("%d",lab.cellules[l*lab.w+c].s);
-        printf("%d",lab.cellules[l*lab.w+c].o);
-        printf("%d",lab.cellules[l*lab.w+c].visitee);
+    for(l=0;l<lab->h; l++) for(c=0;c<lab->w;c++) {
+        printf("%d",lab->cellules[l*lab->w+c].n);
+        printf("%d",lab->cellules[l*lab->w+c].e);
+        printf("%d",lab->cellules[l*lab->w+c].s);
+        printf("%d",lab->cellules[l*lab->w+c].o);
+        printf("%d",lab->cellules[l*lab->w+c].visitee);
     }
     printf("\n");
     #endif 
 
-    for(l=0;l<lab.h; l++) {
-        for(c=0;c<lab.w;c++) { //murs du haut
-            if (lab.cellules[l*lab.w+c].n == FERME) printf("+---"); 
+    for(l=0;l<lab->h; l++) {
+        for(c=0;c<lab->w;c++) { //murs du haut
+            if (lab->cellules[l*lab->w+c].n == FERME) printf("+---"); 
             else printf("+   "); 
         }
         printf("+\n"); 
     
-        for(c=0;c<lab.w;c++) { //murs de gauche (et donc de droite de la cellule de gauche)
-            if (lab.cellules[l*lab.w+c].o == FERME) printf("|"); 
+        for(c=0;c<lab->w;c++) { //murs de gauche (et donc de droite de la cellule de gauche)
+            if (lab->cellules[l*lab->w+c].o == FERME) printf("|"); 
             else printf(" "); 
-            if (lab.cellules[l*lab.w+c].visitee) printf(" v ");
-            else printf("   ");
+            
+            if (show_pred) {
+                printf("%3ld", lab->cellules[l*lab->w+c].pred);
+            } else {
+                if (lab->cellules[l*lab->w+c].visitee) printf(" v ");
+                else printf("   ");
+            }
         }
         printf("|\n"); 
     }
-    for(c=0;c<lab.w;c++) printf("+---"); 
+    for(c=0;c<lab->w;c++) printf("+---"); 
     printf("+\n"); 
 }
 
 
-void creer_mur(T_lab * lab, unsigned int l, unsigned int c, unsigned char direction) {
+void creer_mur(T_lab * lab, long l, long c, unsigned char direction) {
     // penser à ouvrir deux murs ! 
     printf2("On ouvre %d,%d ", l, c);
     switch(direction) {
@@ -250,7 +270,7 @@ void creer_mur(T_lab * lab, unsigned int l, unsigned int c, unsigned char direct
     }
 }
 
-void casser_mur(T_lab * lab, unsigned int l, unsigned int c, unsigned char direction) {
+void casser_mur(T_lab * lab, long l, long c, unsigned char direction) {
     // penser à casser deux murs ! 
     printf2("On casse %d,%d ", l, c);
     switch(direction) {
@@ -279,15 +299,14 @@ void casser_mur(T_lab * lab, unsigned int l, unsigned int c, unsigned char direc
 
 
 
-void recursive_backtracking (T_lab * lab, unsigned int depart) {
+void recursive_backtracking (T_lab * lab, long depart) {
     // NB : lab existe en mémoire
     unsigned char i;
-    unsigned int l, c, w, h, dir, flag_voisin_existe; 
+    long l, c, w, dir, flag_voisin_existe; 
     T_pile * p = creer_pile(STACK_THRESHOLD); 
-    unsigned int cellule, cellule_voisine; 
+    long cellule, cellule_voisine; 
 
     w = lab->w; 
-    h = lab->h; 
 
     /*
     Empiler la cellule de départ
@@ -311,7 +330,7 @@ void recursive_backtracking (T_lab * lab, unsigned int depart) {
 
     empiler(p,depart); 
     lab->cellules[depart].visitee = 1;
-    // afficher_lab(*lab);
+    // afficher_lab(lab, FALSE);
 
     while(p->sp >0) {    
     
@@ -378,7 +397,7 @@ void recursive_backtracking (T_lab * lab, unsigned int depart) {
 
         if (flag_voisin_existe) {
             #ifdef DEBUG
-            afficher_lab(*lab);
+            afficher_lab(lab, FALSE);
             #endif 
         } else {
             printf1("On depile %d\n",cellule);
@@ -393,13 +412,13 @@ void recursive_backtracking (T_lab * lab, unsigned int depart) {
 }
 
 void braided_maze(T_lab * lab, unsigned char taux, unsigned char show_deadlocks) {
-    unsigned int i,j, l, c, w, h;
-    unsigned int nb_passages ;
+    long i,j, l, c;
+    long nb_passages ;
     T_cellule cellule; 
-    unsigned int i_cellule;
+    long i_cellule;
     unsigned char flag_mur_ouvert, dir; 
-    unsigned int nb_a_casser; 
-    unsigned int nb_impasses; 
+    long nb_a_casser; 
+    long nb_impasses; 
     T_pile * pile_impasses = creer_pile(STACK_THRESHOLD); 
 
     /*
@@ -446,9 +465,6 @@ void braided_maze(T_lab * lab, unsigned char taux, unsigned char show_deadlocks)
     FIN
     */
 
-    w = lab->w; 
-    h = lab->h; 
-
     for(i=0;i<lab->w * lab->h;i++) {
         cellule = lab->cellules[i]; 
         nb_passages = cellule.n + cellule.e + cellule.s + cellule.o; 
@@ -460,7 +476,7 @@ void braided_maze(T_lab * lab, unsigned char taux, unsigned char show_deadlocks)
         }
     }
 
-    afficher_lab(*lab);
+    afficher_lab(lab, FALSE);
 
     nb_impasses = pile_impasses->sp; 
     printf1("%d impasses\n", nb_impasses);
@@ -546,10 +562,10 @@ void braided_maze(T_lab * lab, unsigned char taux, unsigned char show_deadlocks)
 
 }
 
-void bfs(T_lab * lab, unsigned int depart, unsigned int arrivee) {
-    unsigned int w,h,l,c;
-    unsigned char i;  
-    unsigned int i_cellule, i_voisin, longueur_plus_court_chemin;
+void bfs(T_lab * lab, long depart, long arrivee) {
+    long w,l,c;
+    long i;  
+    long i_cellule, i_voisin, longueur_plus_court_chemin;
     T_cellule cellule; 
     T_file * f = creer_file(STACK_THRESHOLD);
 
@@ -610,13 +626,12 @@ void bfs(T_lab * lab, unsigned int depart, unsigned int arrivee) {
     */
 
     w = lab->w; 
-    h = lab->h; 
 
     for(i=0;i<lab->w * lab->h;i++) {
         lab->cellules[i].visitee = 0;         
     }
 
-    lab->cellules[depart].visitee = 0;  
+    lab->cellules[depart].visitee = 1;  
     enfiler(f,depart);
 
     while(f->debut != f->fin) {
@@ -680,7 +695,7 @@ void bfs(T_lab * lab, unsigned int depart, unsigned int arrivee) {
     }
 
     if (lab->cellules[arrivee].visitee ==0) {
-        printf("pas de chemin vers l'arrivee\n");
+        printf0("pas de chemin vers l'arrivee\n");
     } else {
         for(i=0;i<lab->w * lab->h;i++) {
             lab->cellules[i].visitee = 0;         
@@ -694,46 +709,44 @@ void bfs(T_lab * lab, unsigned int depart, unsigned int arrivee) {
         }
         lab->cellules[i_cellule].visitee = 1;
         longueur_plus_court_chemin++;
-        printf("longueur_plus_court_chemin : %d\n", longueur_plus_court_chemin);
+        printf1("longueur_plus_court_chemin : %d\n", longueur_plus_court_chemin);
     }
 }
 
 void deconnexifier(T_lab * lab, unsigned char taux) {
     // rend le labyrinthe non connexe, tout en sauvegardant le chemin prédéterminé (cellules marquées 'visitee')
     // le taux est exprimé en nombre de cellules dans lesquelles on doit refermer un mur 
-    unsigned int i,j,l,c,i_cellule,nb_murs = 0, nb_cellules_avec_murs, nb_a_refermer; 
+    long i,j,i_cellule,nb_murs = 0, nb_cellules_avec_murs=0, nb_a_refermer; 
     unsigned char flag_mur_ferme, dir; 
     T_cellule cellule; 
     T_pile * pile_cellules_avec_murs = creer_pile(STACK_THRESHOLD);
 
     for(i=0;i<lab->w * lab->h;i++) {
         cellule = lab->cellules[i]; 
-        nb_murs = 1-(cellule.n + cellule.e + cellule.s + cellule.o); 
+        nb_murs = 4-(cellule.n + cellule.e + cellule.s + cellule.o); 
         if ( (nb_murs > 1) && (lab->cellules[i].visitee == 0) ) {
             nb_cellules_avec_murs ++; 
             empiler(pile_cellules_avec_murs,i);
-        }
-            
+        }    
     }
     
     nb_a_refermer = MAX(1,(nb_cellules_avec_murs * taux) /100); 
-    printf("objectif : casser %lf murs, ici %d\n", (float) (nb_cellules_avec_murs * taux) /100, nb_a_refermer);
+    printf2("objectif : casser %lf murs, ici %d\n", (float) (nb_cellules_avec_murs * taux) /100, nb_a_refermer);
 
     while (nb_a_refermer>0) {
         for(j=0;j<pile_cellules_avec_murs->sp && (nb_a_refermer >0);j++) {
             i_cellule = pile_cellules_avec_murs->data[j];
             if (rand()%2) {
                 // on referme l'un des murs au hasard 
-                printf("On cherche à ouvrir %d \n", i_cellule); 
+                printf1("On cherche à ouvrir %d \n", i_cellule); 
 
                 dir = rand()%24; 
                 flag_mur_ferme = 0; 
                 i=0; 
                 while ((i<4) && (!flag_mur_ferme))
                 {
-                    l = i_cellule / lab->w; 
-                    c = i_cellule % lab->w ; 
-                    printf("Cellule %d,%d : direction %d\n", l,c,tab_directions[dir][i]);
+
+                    printf3("Cellule %d,%d : direction %d\n", l,c,tab_directions[dir][i]);
                     // On teste la direction voisins[i] (N,E,S,O)
                     // Si la cellule n'appartient pas au chemin à protéger, même si elle est voisine, 
                     // Ce n'est pas grave de casser un mur menant à une cellule à protéger
@@ -793,12 +806,120 @@ void deconnexifier(T_lab * lab, unsigned char taux) {
         }
     }    
     
-
 } 
      
+long composantes(T_lab * lab) {
+    long i,w, i_cellule,i_voisin, l,c;
+    long nb_composantes=0; 
+    w = lab->w; 
+    T_pile * p;  
+    
+    /*
+    DFS_Composantes(labyrinthe):
 
-int main(char argc, char * argv[]) {
-    unsigned int w=DEFAULT_W,h=DEFAULT_H; 
+    initialiser composante de toutes les cellules à 0
+    nb_composantes ← 0
+
+    POUR chaque cellule c du labyrinthe:
+
+        SI composante[c] = 0 ALORS:
+
+            nb_composantes ← nb_composantes + 1
+
+            créer une pile vide
+            composante[c] ← nb_composantes
+            empiler(c)
+
+            TANT QUE la pile n'est pas vide:
+
+                courant ← dépiler()
+
+                POUR chaque voisin v de courant (Nord, Est, Sud, Ouest):
+
+                    SI v existe
+                    ET le passage entre courant et v est ouvert
+                    ET composante[v] = 0 ALORS:
+
+                        composante[v] ← nb_composantes
+                        empiler(v)
+
+    retourner nb_composantes et composante
+    */ 
+
+    for(i=0;i<lab->w * lab->h;i++) {
+        lab->cellules[i].visitee = 0;  
+        // visitee permet de connaitre la composante,  
+        // pred de connaitre les cellules visitees
+    }
+
+    for(i=0;i<lab->w * lab->h;i++) {
+        if(lab->cellules[i].visitee == 0) {
+            nb_composantes++; 
+            p  = creer_pile(STACK_THRESHOLD);
+            lab->cellules[i].pred = nb_composantes; 
+            empiler(p,i); 
+            while(p->sp >0) {
+                i_cellule = depiler(p);
+                l = i_cellule / lab->w; 
+                c = i_cellule % lab->w ; 
+                i_voisin = (l-1)*w+c; // n 
+                if (        (lab->cellules[i_cellule].n==OUVERT) 
+                        &&  (lab->cellules[i_voisin].pred==0) ) {
+                    lab->cellules[i_voisin].pred = nb_composantes; 
+                    empiler(p,i_voisin);             
+                }
+                i_voisin = (l)*w+c+1; // e 
+                if (        (lab->cellules[i_cellule].e==OUVERT) 
+                        &&  (lab->cellules[i_voisin].pred==0) ) {
+                    lab->cellules[i_voisin].pred = nb_composantes; 
+                    empiler(p,i_voisin);             
+                }
+                i_voisin = (l+1)*w+c; // s 
+                if (        (lab->cellules[i_cellule].s==OUVERT) 
+                        &&  (lab->cellules[i_voisin].pred==0) ) {
+                    lab->cellules[i_voisin].pred = nb_composantes; 
+                    empiler(p,i_voisin);             
+                }
+                i_voisin = (l)*w+c-1; // o 
+                if (        (lab->cellules[i_cellule].o==OUVERT) 
+                        &&  (lab->cellules[i_voisin].pred==0) ) {
+                    lab->cellules[i_voisin].pred = nb_composantes; 
+                    empiler(p,i_voisin);             
+                }                
+            }
+        }  
+    }
+
+    return nb_composantes; 
+      
+}
+
+
+void compter_cycles(T_lab * lab) {
+    // On veut vérifier s'il y a bien des cycles et des composantes connexes distinctes
+    // On a la relation nb cycles = ouverts - nb cellules + composantes
+    long murs_ouverts =0, murs_fermes=0 ; 
+    T_cellule cellule; 
+    long i; 
+
+    for(i=0;i<lab->w * lab->h;i++) {
+        cellule = lab->cellules[i];
+        murs_ouverts += cellule.n + cellule.e + cellule.s + cellule.o;   
+        murs_fermes +=  4 -  (cellule.n + cellule.e + cellule.s + cellule.o);
+    }
+    
+    murs_ouverts /=2; 
+
+    printf("murs ouverts : %ld\n", murs_ouverts); 
+    printf("murs fermes : %ld\n", murs_fermes); // TODO : mauvais calcul 
+    printf("nb composantes : %ld\n", composantes(lab));
+
+}
+
+
+
+int main(int argc, char * argv[]) {
+    long w=DEFAULT_W,h=DEFAULT_H; 
     int depart; 
     int arrivee; 
 
@@ -807,30 +928,41 @@ int main(char argc, char * argv[]) {
         h = atoi(argv[2]); 
     }
 
+    if (w<3 || h<3) {
+        fprintf(stderr,"Un labyrinthe doit avoir au moins 3 cases de côté\n");
+        return 1; 
+    }
+
     depart = 0; 
     arrivee = w*h-1; 
 
-    srand((unsigned int)time(NULL));
-    T_lab lab = create_lab_vide(w,h);
+    srand((long)time(NULL));
+    T_lab * lab = creer_lab_vide(w,h);
     //casser_mur(&l,1,2,S);
     //casser_mur(&l,0,1,E);
 
-    recursive_backtracking (&lab, 0);
+    compter_cycles(lab);
+    afficher_lab(lab, TRUE);
+
+    recursive_backtracking (lab, 0);
     printf("lab parfait\n");
-    afficher_lab(lab);
+    afficher_lab(lab, FALSE);
 
-    braided_maze(&lab,30, TRUE); 
+    compter_cycles(lab);
+
+    braided_maze(lab,30, TRUE); 
     printf("lab imparfait\n");
-    afficher_lab(lab);
+    afficher_lab(lab, FALSE);
 
-    bfs(&lab, depart, arrivee);
+    bfs(lab, depart, arrivee);
     printf("chemin %d -> %d\n", depart, arrivee);
-    afficher_lab(lab);
+    afficher_lab(lab, FALSE);
 
-    deconnexifier(&lab, 3);
+    deconnexifier(lab, 3);
     printf("lab imparfait\n");
-    afficher_lab(lab);
+    afficher_lab(lab, FALSE);
 
-    
+    compter_cycles(lab);
+    afficher_lab(lab, TRUE);
 
 }
