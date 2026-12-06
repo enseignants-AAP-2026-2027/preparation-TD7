@@ -1,0 +1,17 @@
+## Fichiers de tuiles pour l'affichage de Labyrinthes - AAP-26-27
+
+- Source des tuiles : 
+    - https://mapsandapps.itch.io/2d-maze-tiles
+    - Chat GPT
+
+- Les tuiles sont carrées, de tailles différentes 
+- Chaque ensemble de tuiles est fourni en version blanche ou rouge, pour permettre de représenter le chemin solution
+- Les tuiles sont alignées horizontalement dans l'ordre suivant : 
+    - 4 côtés ouverts
+    - 3 côtés ouverts (nord/sud/ouest)
+    - 2 côtés ouverts (sud/ouest)
+    - 2 côtés ouverts (nord/sud)
+    - 1 côté ouvert (sud)
+    - tous les côtés fermés
+
+

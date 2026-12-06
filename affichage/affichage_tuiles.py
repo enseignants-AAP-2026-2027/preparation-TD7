@@ -1,48 +1,42 @@
 #! /usr/bin/env python3
 
-"""  """
+"""  Démonstration de la production d'images de labyrinthes à partir de tuiles avec PIL """
+
+import sys
 from pathlib import Path
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from PIL import Image
+import subprocess
 
 
-def write_plot(filename,  titre): 
+def write_plot(fichier,  titre): 
     # produit une courbe à partir des données du graphique en mémoire, 
     # stockée dans le fichier indiqué par l'argument filename
 
     plt.title(titre)
-    fichier = Path(__file__).with_name(filename)
+    # fichier = Path(__file__).with_name(filename)
     plt.savefig(fichier, dpi=200, bbox_inches="tight")
     print(f"Graphique enregistré dans : {fichier}")
     plt.close()
 
-if __name__ == "__main__":
-
+def figure_tuiles (chemin_tuiles, taille_tuile, chemin_fichier):
     # Charger la banque de tuiles
-    # 2D_Maze_Tiles_Red.png:   PNG image data, 320 x 64, 8-bit/color RGBA, non-interlaced
-    # 2D_Maze_Tiles_White.png: PNG image data, 320 x 64, 8-bit colormap, non-interlaced
-    tileset = Image.open("tiles/2D_Maze_Tiles_White.png")
-    tuile4 = tileset.crop((0, 0, 64, 64))
-    tuile2BG = tileset.crop((64, 0, 128, 64))
-    tuile1B = tileset.crop((128, 0, 192, 64))
-    tuile3BGH = tileset.crop((192, 0, 256, 64))
-    tuile2HB = tileset.crop((256, 0, 320, 64))
-
-    # # 2D_Path_Tiles.png:       PNG image data, 640 x 128, 8-bit gray+alpha, non-interlaced
-    # tileset = Image.open("tiles/2D_Path_Tiles.png")
-    # tuile4 = tileset.crop((0, 0, 128, 128))
-    # tuile2BG = tileset.crop((128, 0, 256, 128))
-    # tuile1B = tileset.crop((256, 0, 384, 128))
-    # tuile3BGH = tileset.crop((384, 0, 512, 128))
-    # tuile2HB = tileset.crop((512, 0, 640, 128))
-
+    tileset = Image.open(chemin_tuiles)
+    tuile4 = tileset.crop((0, 0, taille_tuile, taille_tuile))
+    tuile3BGH = tileset.crop((taille_tuile, 0, 2*taille_tuile, taille_tuile))
+    tuile2BG = tileset.crop((2*taille_tuile, 0, 3*taille_tuile, taille_tuile))
+    tuile2HB = tileset.crop((3*taille_tuile, 0, 4*taille_tuile, taille_tuile))
+    tuile1B = tileset.crop((4*taille_tuile, 0, 5*taille_tuile, taille_tuile))
+    tuile0 = tileset.crop((5*taille_tuile, 0, 6*taille_tuile, taille_tuile))
+    
     tuile4.save("tuileHDBG.png")
-    tuile1B.save("tuileB.png")
+    tuile3BGH.save("tuileHBG.png")
     tuile2BG.save("tuileBG.png")
     tuile2HB.save("tuileHB.png")
-    tuile3BGH.save("tuileHBG.png")
+    tuile1B.save("tuileB.png")
+    tuile0.save("tuileVide.png")
     
     images1 = [
         tuile1B,             # B
@@ -75,7 +69,6 @@ if __name__ == "__main__":
     plt.xticks([1])
     plt.yticks([1])
     
-
     plt.imshow(images1[1], extent=[0, 1, 0, 1]) # extent = [xmin, xmax, ymin, ymax] 
     plt.imshow(images2BG[2], extent=[0, 1, 1, 2])
     plt.imshow(images2BG[1], extent=[0, 1, 2, 3])
@@ -88,16 +81,37 @@ if __name__ == "__main__":
     plt.imshow(images2HB[0], extent=[2, 3, 1, 2])
     plt.imshow(images2BG[0], extent=[2, 3, 2, 3])
     
-
-
     # Configuration de l'affichage (repère informatique standard)
     plt.axis("equal") 
-    write_plot("test.png", "titre")
+    write_plot(chemin_fichier, "Exemple de labyrinthe 3x3 représenté à l'aide de tuiles")
 
 
-    # plt.imshow(tuile)
-    # plt.axis("off")
-    # plt.show()
+
+if __name__ == "__main__":
+
+    if len(sys.argv) == 1:
+        sys.stderr.write("Fournir : chemin du fichier de tuiles [,taille d'une tuile, chemin du fichier à produire]\n")
+        sys.exit(1)
+
+    if len(sys.argv) == 2:
+        # On affiche juste les caractéristiques des tuiles
+        chemin_tuiles = sys.argv[1]
+        print("Caractéristiques du fichier de tuiles :")
+        resultat = subprocess.run(
+            ["file", chemin_tuiles],
+            capture_output=True,
+            text=True
+        )
+        print(resultat.stdout)
+        print(resultat.stderr)
+
+    if len(sys.argv) == 4:
+        chemin_tuiles = sys.argv[1]
+        taille_tuile = int(sys.argv[2])
+        chemin_fichier = sys.argv[3]
+        print("Enregistrement dans",chemin_fichier)
+        figure_tuiles(chemin_tuiles, taille_tuile, chemin_fichier)
+
 
 
 

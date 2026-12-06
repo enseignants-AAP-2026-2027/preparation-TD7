@@ -1,13 +1,25 @@
 #! /usr/bin/env python3
 
-"""  """
+"""  Démonstration de la production d'images de labyrinthes à partir de matplotlib """
+
+import sys
 from pathlib import Path
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-def final():
-    # Création de la figure
+def write_plot(fichier, titre): 
+    # produit une courbe à partir des données du graphique en mémoire, 
+    # stockée dans le fichier indiqué par l'argument filename
+
+    plt.title(titre)
+    #fichier = Path(__file__).with_name(chemin)
+    plt.savefig(fichier, dpi=200, bbox_inches="tight")
+    print(f"Graphique enregistré dans : {fichier}")
+    plt.close()
+
+def figure_test(chemin_fichier, titre):
+    # Création d'une figure test
     plt.figure(figsize=(3, 3))
 
     # Configuration de l'affichage (repère informatique standard)
@@ -39,18 +51,14 @@ def final():
         ys = [r + 0.5 for c, r in chemin]
         plt.plot(xs, ys, color="red", linewidth=3)
 
-def write_plot(filename,  titre): 
-    # produit une courbe à partir des données du graphique en mémoire, 
-    # stockée dans le fichier indiqué par l'argument filename
-
-    plt.title(titre)
-    fichier = Path(__file__).with_name(filename)
-    plt.savefig(fichier, dpi=200, bbox_inches="tight")
-    print(f"Graphique enregistré dans : {fichier}")
-    plt.close()
+    write_plot(chemin_fichier, titre)
 
 if __name__ == "__main__":
-
-    final()
-    write_plot("test.png", "titre")
+    if len(sys.argv) == 1:
+        sys.stderr.write("Fournir le chemin du fichier à produire\n")
+        sys.exit(1)
+    chemin_fichier = sys.argv[1]
+    print("Enregistrement dans",chemin_fichier)
+    figure_test(chemin_fichier, "Exemple de labyrinthe 3x3")
+    
 

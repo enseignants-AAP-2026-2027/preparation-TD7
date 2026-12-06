@@ -1,31 +1,4 @@
-/*
-    # 2D_Maze_Tiles_Red.png:   PNG image data, 320 x 64, 8-bit/color RGBA, non-interlaced
-    # 2D_Maze_Tiles_White.png: PNG image data, 320 x 64, 8-bit colormap, non-interlaced
-    tileset = Image.open("tiles/2D_Maze_Tiles_White.png")
-    tuile4 = tileset.crop((0, 0, 64, 64))
-    tuile2BG = tileset.crop((64, 0, 128, 64))
-    tuile1B = tileset.crop((128, 0, 192, 64))
-    tuile3BGH = tileset.crop((192, 0, 256, 64))
-    tuile2HB = tileset.crop((256, 0, 320, 64))
-
-    # # 2D_Path_Tiles.png:       PNG image data, 640 x 128, 8-bit gray+alpha, non-interlaced
-    # tileset = Image.open("tiles/2D_Path_Tiles.png")
-    # tuile4 = tileset.crop((0, 0, 128, 128))
-    # tuile2BG = tileset.crop((128, 0, 256, 128))
-    # tuile1B = tileset.crop((256, 0, 384, 128))
-    # tuile3BGH = tileset.crop((384, 0, 512, 128))
-    # tuile2HB = tileset.crop((512, 0, 640, 128))
-*/
-
-// oxipng -o 4 image.png
-
-
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include <stdint.h>
-#include <limits.h>
-#include "lodepng.h"
+#include "graphicage.h"
 
 #define NB_SOURCE 6
 #define NB_TUILES 16
@@ -130,7 +103,7 @@ static void copy_tile(
     La tuile d'indice i correspond au masque i.
     Le tableau retourné contient 16 blocs RGBA.
 */
-static unsigned char *build_tiles(
+unsigned char *build_tiles(
     const char *filename,
     unsigned size
 )
@@ -345,69 +318,4 @@ unsigned char *build_maze(
     }
 
     return image;
-}
-
-
-int main(int argc, char **argv)
-{
-    unsigned char *tiles;
-    unsigned long parsed_size;
-    char *end;
-
-    unsigned size;
-
-    if (argc != 3) {
-        fprintf(stderr,
-                "Usage : %s tileset.png taille\n",
-                argv[0]);
-        return 1;
-    }
-
-    parsed_size = strtoul(argv[2], &end, 10);
-
-    if (*argv[2] == '\0' || *end != '\0' ||
-        parsed_size == 0 || parsed_size > UINT_MAX) {
-        fprintf(stderr, "Taille invalide\n");
-        return 1;
-    }
-
-    size = (unsigned)parsed_size;
-
-    /* Construction des 16 tuiles */
-    tiles = build_tiles(argv[1], size);
-
-    if (tiles == NULL)
-        return 1;
-
-    /* Exemple : les masques des 12 cases */
-    int map[12] = {
-        6,  14,  10,  12,
-        7,  15,   14,  13,
-        3,  11,   9,   1
-    };
-
-    /* tiles est le tableau RGBA des 16 tuiles */
-    unsigned char *image = build_maze(
-        4,          /* largeur en cases */
-        3,          /* hauteur en cases */
-        map,
-        tiles,
-        size         /* taille en pixels */
-    );
-
-    if (image != NULL) {
-
-        lodepng_encode32_file(
-            "labyrinthe.png",
-            image,
-            4*size,
-            3*size
-        );
-
-        free(image);
-    }
-
-    free(tiles);
-
-
 }
