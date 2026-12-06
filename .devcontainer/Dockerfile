@@ -33,7 +33,8 @@ RUN python -m pip install --no-cache-dir \
     matplotlib \
     ruff \
     pdoc \
-    rich
+    rich \ 
+    pyinstrument
 
 RUN useradd -m -s /bin/bash aap
 

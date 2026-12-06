@@ -31,12 +31,12 @@ def figure_tuiles (chemin_tuiles, taille_tuile, chemin_fichier):
     tuile1B = tileset.crop((4*taille_tuile, 0, 5*taille_tuile, taille_tuile))
     tuile0 = tileset.crop((5*taille_tuile, 0, 6*taille_tuile, taille_tuile))
     
-    tuile4.save("tuileHDBG.png")
-    tuile3BGH.save("tuileHBG.png")
-    tuile2BG.save("tuileBG.png")
-    tuile2HB.save("tuileHB.png")
-    tuile1B.save("tuileB.png")
-    tuile0.save("tuileVide.png")
+    # tuile4.save("tuileHDBG.png")
+    # tuile3BGH.save("tuileHBG.png")
+    # tuile2BG.save("tuileBG.png")
+    # tuile2HB.save("tuileHB.png")
+    # tuile1B.save("tuileB.png")
+    # tuile0.save("tuileVide.png")
     
     images1 = [
         tuile1B,             # B
@@ -89,7 +89,7 @@ def figure_tuiles (chemin_tuiles, taille_tuile, chemin_fichier):
 
 if __name__ == "__main__":
 
-    if len(sys.argv) == 1:
+    if len(sys.argv) == 1 or len(sys.argv) == 3 :
         sys.stderr.write("Fournir : chemin du fichier de tuiles [,taille d'une tuile, chemin du fichier à produire]\n")
         sys.exit(1)
 
@@ -104,6 +104,8 @@ if __name__ == "__main__":
         )
         print(resultat.stdout)
         print(resultat.stderr)
+        sys.stderr.write("Fournir : chemin du fichier de tuiles [,taille d'une tuile, chemin du fichier à produire]\n")
+        sys.exit(1)
 
     if len(sys.argv) == 4:
         chemin_tuiles = sys.argv[1]
