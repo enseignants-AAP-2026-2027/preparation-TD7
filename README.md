@@ -249,7 +249,7 @@ pycodestyle TAD/listes_simplement_chainees_modifie.py
 Utilisez la commande suivante pour formater votre code. Vérifiez que les modifications apportées ne changent pas le comportement du programme.
 
 ```bash
-ruff format listes_simplement_chainees.py
+ruff format TAD/listes_simplement_chainees.py
 ```
 
 #### Étape 2 : documentation du code
@@ -316,8 +316,9 @@ Au plus tard le *8 janvier à 20h*, vous devez rendre les  livrables suivants da
     - Ce programme doit prendre comme option `-i` (*input*) le chemin du fichier JSON contenant le labyrinthe à afficher, au format `F1`. Si cet argument n'est pas fourni, il doit lire le format à afficher depuis son entrée standard. 
     - Ce programme doit prendre comme argument `-o` (*output*) le chemin du fichier image à produire.
     - Si le champ `solution` est présent dans le fichier JSON d'entrée, le chemin solution devra être présenté en rouge dans l'image générée. 
+    - Si vous utilisez une graphicage à partir de tuiles, les options `-t taille` et `-w fichier_tileset_blanc` et `-r fichier_tileset_rouge` doivent être proposées. 
 
-- Chacun de vos programmes devra être muni d'un *mode débogage*, activé par la création d'une variable d'environnement `DEBUG=1` sur le shell depuis lequel les programmes sont invoqués. 
+- Chacun de vos programmes devra être muni d'un *mode débogage*, activé par la création d'une variable d'environnement `DEBUG=1` sur le shell depuis lequel les programmes sont invoqués. Chaque programme devra offrir l'option `-h` permettant de rappeler à l'utilisateur les options disponibles et leurs significations. 
 
 - Des scripts shell seront utilisés pour tester vos programmes. Si vos programmes sont mal nommés, ou ne respectent pas les interfaces décrites ci-dessus, les scripts de tests automatisés ne fonctionneront pas et il ne sera pas possible d'évaluer votre livrable, ce qui entraînera des pénalités. 
 
@@ -335,10 +336,10 @@ Vous trouverez dans le répertoire `bin` plusieurs exécutables gérant le forma
 
 Tester les programmes fournis pour vérifier qu'ils respectent les contraintes décrites dans le cahier des charges, en utilisant les  options proposées ou des redirections. 
 
-
-### Exercice 5 : Affichages graphiques
+### Exercice 5 : prise en main des solutions d'affichage graphique des labyrinthes
 
 Deux programmes d'affichage de labyrinthes en python sont proposés dans le répertoire `affichage`. 
+
 Utilisez ces programmes pour produire 4 images de labyrinthe : 
 - `lab1.png` devra représenter la structure du labyrinthe à l'aide de lignes droites ; 
 - `lab2.png` devra représenter la structure du labyrinthe à l'aide des tuiles du fichier `2d_maze_tiles_white.png`
