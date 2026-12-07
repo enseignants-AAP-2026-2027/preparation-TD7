@@ -36,5 +36,6 @@ void bfs(T_lab * lab, long depart, long arrivee) ;
 void deconnexifier(T_lab * lab, unsigned char taux);
 long composantes(T_lab * lab) ;
 void compter_cycles(T_lab * lab) ;
+long nb_cycles(T_lab *lab, long *nb_comp) ; 
 
 #endif

@@ -22,11 +22,6 @@ int json_vers_lab(const char *json, Labyrinthe *src, T_lab *lab, int *solution_l
 /* T_lab -> texte JSON (format FN). solution peut être NULL (champ omis). À libérer avec free(). */
 char *lab_vers_json(const T_lab *lab, int depart, int arrivee, const int *solution, int solution_len);
 
-/* Les fonctions de generator.c affichent parfois sur stdout : on masque stdout autour de leurs appels
-   (vers stderr si DEBUG=1, sinon /dev/null) pour ne pas corrompre le JSON. */
-void stdout_masquer(void);
-void stdout_restaurer(void);
-
 void liberer_labyrinthe(Labyrinthe *src, T_lab *lab);
 
 #endif

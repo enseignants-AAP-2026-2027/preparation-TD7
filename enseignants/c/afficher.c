@@ -13,9 +13,6 @@
 #include "graphicage.h"
 #include "maze_io.h"
 
-#define BLANC_DEFAUT "2d_maze_tiles_white.png"
-#define ROUGE_DEFAUT "2d_maze_tiles_red.png"
-
 /* Pixel "rouge" d'une tuile rouge : opaque et dominé par le rouge */
 static int est_rouge(const unsigned char *p) {
     return p[3] > 128 && p[0] > 180 && p[1] < 100 && p[2] < 100;
@@ -30,29 +27,19 @@ static int bit_vers(long a, long b, long w) {
     return 0;
 }
 
-/* Taille de tuile déduite de la hauteur du tileset (largeur attendue : 6 * hauteur) */
-static unsigned taille_tileset(const char *fichier) {
-    unsigned char *im = NULL; unsigned w, h;
-    if (lodepng_decode32_file(&im, &w, &h, fichier)) {
-        fprintf(stderr, "Impossible de lire le tileset \"%s\"\n", fichier);
-        return 0;
-    }
-    free(im);
-    return h;
-}
 
 static void usage(const char *p) {
     fprintf(stderr,
         "Usage : %s [-i ENTREE.json] [-o IMAGE.png] [-w TILESET_BLANC.png] [-r TILESET_ROUGE.png] [-t TAILLE]\n"
-        "  -w : tileset blanc, dessine le labyrinthe (défaut : %s)\n"
-        "  -r : tileset rouge, trace la solution     (défaut : %s)\n"
-        "  -t : taille d'une tuile en pixels (hauteur du tileset ; déduite du tileset blanc si absent)\n"
-        "  DEBUG=1 : mode débogage (stderr)\n", p, BLANC_DEFAUT, ROUGE_DEFAUT);
+        "  -w : tileset blanc, dessine le labyrinthe\n"
+        "  -r : tileset rouge, trace la solution\n"
+        "  -t : taille d'une tuile en pixels\n"
+        "  DEBUG=1 : mode débogage (stderr)\n", p);
 }
 
 int main(int argc, char **argv) {
-    const char *entree = NULL, *sortie = "labyrinthe.png";
-    const char *blanc = BLANC_DEFAUT, *rouge = ROUGE_DEFAUT;
+    const char *entree = NULL, *sortie = NULL;
+    const char *blanc = NULL, *rouge = NULL;
     unsigned T = 0;
     int opt;
 
@@ -67,8 +54,14 @@ int main(int argc, char **argv) {
         }
     }
 
-    if (T == 0) T = taille_tileset(blanc);
-    if (T == 0) return 1;
+    if ((T == 0) || (blanc==NULL) || (rouge==NULL)) {
+        fprintf(stderr, "Erreur : définition du tileset incomplet (options r/w/t) \n"); return 1;
+    }
+
+    if ((sortie==NULL)) {
+        fprintf(stderr, "Erreur : définition chemin du fichier image (-o) non spécifié \n"); return 1;
+    }
+
     DBG("tilesets : blanc=%s rouge=%s, tuile=%u px", blanc, rouge, T);
 
     char *json = lire_tout(entree);

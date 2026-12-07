@@ -26,10 +26,8 @@ int main(int argc, char **argv) {
     if (json_vers_lab(json, &src, &lab, &sol_len)) { free(json); return 1; }
     free(json);
 
-    long w = lab.w, n = lab.w * lab.h;
-    stdout_masquer();
+    long n = lab.w * lab.h;
     bfs(&lab, src.depart, src.arrivee);
-    stdout_restaurer();
 
     /* après bfs : visitee[arrivee]==1 ssi un chemin existe ; pred donne le chemin */
     if (!lab.cellules[src.arrivee].visitee) {
@@ -51,7 +49,6 @@ int main(int argc, char **argv) {
         for (long i = 0; i < len; i++) fprintf(stderr, " %d", chemin[i]);
         fputc('\n', stderr);
     }
-    (void)w;
 
     char *out = lab_vers_json(&lab, src.depart, src.arrivee, chemin, (int)len);
     int r = ecrire_texte(sortie, out);

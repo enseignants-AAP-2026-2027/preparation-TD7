@@ -289,7 +289,7 @@ void braided_maze(T_lab * lab, unsigned char taux, unsigned char show_deadlocks)
         }
     }
 
-    afficher_lab(lab, FALSE);
+    //afficher_lab(lab, FALSE);
 
     nb_impasses = pile_impasses->sp; 
     printf1("%d impasses\n", nb_impasses);
@@ -707,27 +707,38 @@ long composantes(T_lab * lab) {
       
 }
 
-
-void compter_cycles(T_lab * lab) {
-    // On veut vérifier s'il y a bien des cycles et des composantes connexes distinctes
-    // On a la relation nb cycles = ouverts - nb cellules + composantes
-    long murs_ouverts =0, murs_fermes=0, nb_composantes ; 
-    T_cellule cellule; 
-    long i; 
-
-    for(i=0;i<lab->w * lab->h;i++) {
-        cellule = lab->cellules[i];
-        murs_ouverts += cellule.n + cellule.e + cellule.s + cellule.o;   
-        murs_fermes +=  4 -  (cellule.n + cellule.e + cellule.s + cellule.o);
+/* Nombre de cycles indépendants = passages - cellules + composantes */
+long nb_cycles(T_lab *lab, long *nb_comp) {
+    long ouverts = 0, n = lab->w * lab->h;
+    for (long i = 0; i < n; i++) {
+        const T_cellule *c = &lab->cellules[i];
+        ouverts += c->n + c->e + c->s + c->o;
     }
-    
-    nb_composantes = composantes(lab); 
-
-    murs_ouverts /=2; 
-    printf("murs ouverts : %ld\n", murs_ouverts); 
-    printf("murs fermes : %ld\n", murs_fermes-2*(lab->w + lab->h)); // TODO : mauvais calcul 
-    printf("nb composantes : %ld\n",nb_composantes );
-    printf("nb cycles : %ld\n",murs_ouverts-lab->w * lab->h+nb_composantes);
+    ouverts /= 2;
+    *nb_comp = composantes(lab);
+    return ouverts - n + *nb_comp;
 }
+
+// void compter_cycles(T_lab * lab) {
+//     // On veut vérifier s'il y a bien des cycles et des composantes connexes distinctes
+//     // On a la relation nb cycles = ouverts - nb cellules + composantes
+//     long murs_ouverts =0, murs_fermes=0, nb_composantes ; 
+//     T_cellule cellule; 
+//     long i; 
+
+//     for(i=0;i<lab->w * lab->h;i++) {
+//         cellule = lab->cellules[i];
+//         murs_ouverts += cellule.n + cellule.e + cellule.s + cellule.o;   
+//         murs_fermes +=  4 -  (cellule.n + cellule.e + cellule.s + cellule.o);
+//     }
+    
+//     nb_composantes = composantes(lab); 
+
+//     murs_ouverts /=2; 
+//     printf("murs ouverts : %ld\n", murs_ouverts); 
+//     printf("murs fermes : %ld\n", murs_fermes-2*(lab->w + lab->h)); // TODO : mauvais calcul 
+//     printf("nb composantes : %ld\n",nb_composantes );
+//     printf("nb cycles : %ld\n",murs_ouverts-lab->w * lab->h+nb_composantes);
+// }
 
 

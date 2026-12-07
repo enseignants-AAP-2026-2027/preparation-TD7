@@ -4,20 +4,6 @@
 #include <fcntl.h>
 #include "maze_io.h"
 
-static int stdout_sauve = -1;
-
-void stdout_masquer(void) {
-    fflush(stdout);
-    stdout_sauve = dup(STDOUT_FILENO);
-    if (debug_actif()) dup2(STDERR_FILENO, STDOUT_FILENO);
-    else { int n = open("/dev/null", O_WRONLY); dup2(n, STDOUT_FILENO); close(n); }
-}
-
-void stdout_restaurer(void) {
-    fflush(stdout);
-    if (stdout_sauve >= 0) { dup2(stdout_sauve, STDOUT_FILENO); close(stdout_sauve); stdout_sauve = -1; }
-}
-
 int debug_actif(void) {
     const char *d = getenv("DEBUG");
     return d != NULL && strcmp(d, "1") == 0;
@@ -59,6 +45,19 @@ int ecrire_texte(const char *chemin, const char *texte) {
     return 0;
 }
 
+/* optionnel : si le champ est absent, *out vaut -1 (retourne 0) ; s'il est présent mais non numérique : erreur */
+static int champ_entier_opt(const cJSON *racine, const char *nom, int *out) {
+    const cJSON *e = cJSON_GetObjectItemCaseSensitive(racine, nom);
+    *out = -1;
+    if (e == NULL || cJSON_IsNull(e)) return 0;
+    if (!cJSON_IsNumber(e)) {
+        fprintf(stderr, "JSON invalide : champ \"%s\" non numérique\n", nom);
+        return 1;
+    }
+    *out = e->valueint;
+    return 0;
+}
+
 static int champ_entier(const cJSON *racine, const char *nom, int *out) {
     const cJSON *e = cJSON_GetObjectItemCaseSensitive(racine, nom);
     if (!cJSON_IsNumber(e)) {
@@ -79,14 +78,14 @@ int json_vers_lab(const char *json, Labyrinthe *src, T_lab *lab, int *solution_l
 
     if (champ_entier(racine, "largeur", &src->largeur) ||
         champ_entier(racine, "hauteur", &src->hauteur) ||
-        champ_entier(racine, "depart", &src->depart) ||
-        champ_entier(racine, "arrivee", &src->arrivee)) { cJSON_Delete(racine); return 1; }
+        champ_entier_opt(racine, "depart", &src->depart) ||
+        champ_entier_opt(racine, "arrivee", &src->arrivee)) { cJSON_Delete(racine); return 1; }
 
     if (src->largeur <= 0 || src->hauteur <= 0) {
         fprintf(stderr, "Dimensions invalides\n"); cJSON_Delete(racine); return 1;
     }
     int n = src->largeur * src->hauteur;
-    if (src->depart < 0 || src->depart >= n || src->arrivee < 0 || src->arrivee >= n) {
+    if (src->depart >= n || src->arrivee >= n) {
         fprintf(stderr, "Départ ou arrivée hors du labyrinthe\n"); cJSON_Delete(racine); return 1;
     }
 
@@ -136,8 +135,8 @@ char *lab_vers_json(const T_lab *lab, int depart, int arrivee, const int *soluti
     cJSON_AddStringToObject(racine, "format", "FN");
     cJSON_AddNumberToObject(racine, "largeur", (double)lab->w);
     cJSON_AddNumberToObject(racine, "hauteur", (double)lab->h);
-    cJSON_AddNumberToObject(racine, "depart", depart);
-    cJSON_AddNumberToObject(racine, "arrivee", arrivee);
+    if (depart >= 0)  cJSON_AddNumberToObject(racine, "depart", depart);
+    if (arrivee >= 0) cJSON_AddNumberToObject(racine, "arrivee", arrivee);
 
     cJSON *mat = cJSON_AddArrayToObject(racine, "labyrinthe");
     int *ligne = malloc(n * sizeof(int));

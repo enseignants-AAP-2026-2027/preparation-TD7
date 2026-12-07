@@ -84,7 +84,7 @@ L'objectif de cet exercice est de vous familiariser avec le travail collaboratif
 
 **Étape 1 : création et partage du dépôt**
 
-Un étudiant du binôme crée un nouveau dépôt GitHub privé, nommé `TP8-GroupeTP-TRI1-TRI2`, dans l'organisation `AAP-26-27`.
+Un étudiant du binôme crée un nouveau dépôt GitHub privé, nommé `TP8-GroupeTP-TRI1-TRI2`, dans l'organisation `AAP-26-27`, à partir du dépôt [https://github.com/AAP-26-27/template-filrouge](https://github.com/AAP-26-27/template-filrouge). Ce dépôt configure un environnement codespaces pour votre fil rouge avec les modules nécessaires pour l'accompagnement du développement. 
 
 Il initialise le dépôt avec un fichier `README.md`, puis ajoute son camarade comme collaborateur du dépôt, en lui accordant les droits nécessaires pour pouvoir y contribuer, depuis l'interface graphique de GitHub. 
 
@@ -331,10 +331,33 @@ Vous trouverez dans le répertoire `bin` plusieurs exécutables gérant le forma
 - Le programme `resoudre` permet de résoudre un labyrinthe ; 
 - Le programme `afficher` permet d'afficher un labyrinthe. 
 
-
 ### Exercice 4 : prise en main des programmes fournis 
 
-Tester les programmes fournis pour vérifier qu'ils respectent les contraintes décrites dans le cahier des charges, en utilisant les  options proposées ou des redirections. 
+Tester les programmes fournis pour vérifier qu'ils respectent les contraintes décrites dans le cahier des charges, en utilisant les  options proposées ou des redirections :
+
+
+```bash
+./generer -l 10 -h 10 -t parfait -o parfait_10x10.json
+./generer -l 10 -h 10 -t parfait -d 0 -a 99 -o parfait_10x10_0-99.json
+./afficher -i parfait_10x10.json -r ../../affichage/tiles/2d_maze_tiles_red.png -w ../../affichage/tiles/2d_maze_tiles_white.png -t 64 -o voir.png
+./afficher -i parfait_10x10_0-99.json -r ../../affichage/tiles/2d_maze_tiles_red.png -w ../../affichage/tiles/2d_maze_tiles_white.png -t 64 -o voir.png
+./resoudre -i parfait_10x10_0-99.json -o parfait_10x10_0-99_solved.json
+./afficher -i parfait_10x10_0-99_solved.json -r ../../affichage/tiles/2d_maze_tiles_red.png -w ../../affichage/tiles/2d_maze_tiles_white.png -t 64 -o voir.png
+
+./generer -l 10 -h 10 -t imparfait  -o imparfait_10x10.json
+./generer -l 10 -h 10 -t imparfait  -o imparfait_10x10.json -d 0 -a 99
+./afficher -i imparfait_10x10.json -r ../../affichage/tiles/2d_maze_tiles_red.png -w ../../affichage/tiles/2d_maze_tiles_white.png -t 64 -o voir.png
+./resoudre -i imparfait_10x10.json -o imparfait_10x10_solved.json
+./afficher -i imparfait_10x10_solved.json -r ../../affichage/tiles/2d_maze_tiles_red.png -w ../../affichage/tiles/2d_maze_tiles_white.png -t 64 -o voir.png
+
+./generer -l 10 -h 10 -t parfait | ./afficher -r ../../affichage/tiles/2d_maze_tiles_red.png -w ../../affichage/tiles/2d_maze_tiles_white.png -t 64 -o voir.png
+
+./generer -l 10 -h 10 -t imparfait -d 0 -a 50| ./afficher -r ../../affichage/tiles/2d_maze_tiles_red.png -w ../../affichage/tiles/2d_maze_tiles_white.png -t 64 -o voir.png
+
+./generer -l 10 -h 10 -t parfait -d0 -a99| ./resoudre | ./afficher -r ../../affichage/tiles/2d_maze_tiles_red.png -w ../../affichage/tiles/2d_maze_tiles_white.png -t 64 -o voir.png
+
+./generer -l 10 -h 10 -t imparfait -d0 -a99| ./resoudre | ./afficher -r ../../affichage/tiles/2d_maze_tiles_red.png -w ../../affichage/tiles/2d_maze_tiles_white.png -t 64 -o voir.png
+```
 
 ### Exercice 5 : prise en main des solutions d'affichage graphique des labyrinthes
 
